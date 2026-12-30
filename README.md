@@ -36,6 +36,19 @@ pytest
 streamlit run app/dashboard.py
 ```
 
+## 离线演示 / Offline walkthrough
+
+1. 启动后在右上角选择简体中文，在左侧行情数据源选择「离线演示（模拟数据）」。
+2. 保留默认股票池和基准，关闭本地 AI，设置 2020-01-01 至 2024-12-31。
+3. 输入「评估 RSI 均值回归策略」，点击「运行 AI 研究工作流」，查看净值曲线并下载报告。
+4. 将问题改为「评估动量策略」重新运行，比较相同时间范围内的最大回撤和基准收益。
+
+After installing dependencies, choose **Offline demo (synthetic)** and keep Ollama off.
+Run the agent with “Evaluate RSI mean reversion” or “Evaluate momentum”.
+The offline planner uses keywords. Ticker labels seed simulated paths with a shared
+market component and individual shocks. Weekdays include exchange holidays.
+Demo results exercise the software only and provide no evidence of real performance.
+
 ## Data providers
 
 - **yfinance**: international symbols such as SPY, QQQ, AAPL. The app requests auto-adjusted daily prices.

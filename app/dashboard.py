@@ -35,8 +35,8 @@ def tr(en: str, zh: str) -> str:
 with header_left:
     st.title("QuantPilot AI")
     st.caption(tr(
-        "AI-powered quantitative research workspace · US equities · Research prototype",
-        "AI 驱动的量化研究平台 · 美股 · 研究原型"
+        "AI-powered quantitative research workspace · Research prototype",
+        "AI 驱动的量化研究平台 · 研究原型"
     ))
 
 with st.sidebar:
@@ -56,9 +56,13 @@ with st.sidebar:
     strategy = "momentum" if strategy_choice == "auto" else strategy_choice
     data_source = st.selectbox(
         tr("Market data provider", "行情数据源"),
-        options=["yfinance", "akshare"],
+        options=["yfinance", "akshare", "demo"],
+        format_func=lambda x: tr("Offline demo (synthetic)", "离线演示（模拟数据）") if x == "demo" else x,
         help=tr("yfinance: international tickers; AKShare: mainland China A-shares.", "yfinance：国际市场代码；AKShare：中国 A 股代码。")
     )
+    if data_source == "demo":
+        st.warning(tr("Synthetic weekday prices. Symbols are labels only.", "模拟工作日价格，股票代码仅为标签。"))
+        st.caption(tr("Leave Ollama off for a fully offline run.", "关闭 Ollama 即可完全离线运行。"))
     start = st.date_input(tr("Start date", "开始日期"), value=pd.Timestamp("2018-01-01"))
     end = st.date_input(tr("End date", "结束日期"), value=pd.Timestamp.today().date())
     lookback = st.slider(tr("Momentum lookback (sessions)", "动量回看周期（交易日）"), 40, 252, 126)
@@ -88,6 +92,12 @@ with st.expander(tr("AI Quant Research Agent", "AI 量化研究 Agent"), expande
         height=100,
     )
     run_agent = st.button(tr("Run AI research workflow", "运行 AI 研究工作流"), key="run_quant_agent")
+    signature = (tuple(tickers), benchmark, start, end, data_source, strategy_choice,
+                 lookback, skip_recent, top_n, fee, slippage, agent_query,
+                 ollama_enabled, ollama_model, ollama_base_url)
+    if run_agent or st.session_state.get("agent_inputs") != signature:
+        for suffix in ("report", "comparison", "backtest"):
+            st.session_state.pop("quantpilot_agent_" + suffix, None)
     if run_agent:
         if not tickers or start >= end:
             st.error(tr("Check the universe and date range first.", "请先检查股票池和日期范围。"))
@@ -114,6 +124,7 @@ with st.expander(tr("AI Quant Research Agent", "AI 量化研究 Agent"), expande
                     if strategy_choice != "auto":
                         agent_config["strategy"] = strategy_choice
                     agent_result = run_quant_agent(agent_query, agent_config)
+                    st.session_state["agent_inputs"] = signature
                     st.session_state["quantpilot_agent_report"] = agent_result["report"]
                     st.session_state["quantpilot_agent_comparison"] = agent_result["comparison"]
                     st.session_state["quantpilot_agent_backtest"] = agent_result["backtest"]
@@ -131,6 +142,8 @@ with st.expander(tr("AI Quant Research Agent", "AI 量化研究 Agent"), expande
         metric_cols[1].metric("Sharpe", f"{strategy_metrics['sharpe']:.2f}")
         metric_cols[2].metric(tr("Maximum drawdown", "最大回撤"), f"{strategy_metrics['max_drawdown']:.2%}")
         metric_cols[3].metric(tr("Benchmark CAGR", "基准年化收益"), f"{benchmark_metrics['cagr']:.2%}")
+        agent_bt = st.session_state["quantpilot_agent_backtest"]
+        st.line_chart(agent_bt["equity"])
         st.markdown(st.session_state["quantpilot_agent_report"])
         st.download_button(
             tr("Download AI research report", "下载 AI 研究报告"),
@@ -221,7 +234,7 @@ if run:
         st.download_button(
             tr("Download backtest CSV", "下载回测数据 CSV"),
             result.to_csv().encode("utf-8"),
-            "quantpilot_backtest.csv",
+            f"quantpilot_{data_source}_backtest.csv",
             "text/csv",
             use_container_width=True
         )
@@ -229,17 +242,17 @@ if run:
         st.download_button(
             tr("Download target weights", "下载目标持仓权重"),
             weights.to_csv().encode("utf-8"),
-            "quantpilot_weights.csv",
+            f"quantpilot_{data_source}_weights.csv",
             "text/csv",
             use_container_width=True
         )
-else:
+elif "quantpilot_agent_report" not in st.session_state:
     st.subheader(tr("Start a research experiment", "开始量化研究"))
     st.markdown(tr(
         "Choose a market, universe, benchmark, date range, momentum parameters and trading costs in the sidebar. Optionally enable a local Ollama model for private research commentary.",
         "在左侧设置 ETF 股票池、基准指数、日期范围、动量参数和交易成本，然后运行研究。Dashboard 将展示绩效、风险、持仓配置，并支持下载 CSV 结果。"
     ))
     st.markdown(tr(
-        "**Current strategy:** long-only cross-sectional momentum with equal-weight top-N allocation. No live trading or investment advice.",
-        "**当前策略：** 横截面动量选股 + Top-N 等权配置，仅支持做多。不提供实盘交易或投资建议。"
+        "**Strategies:** long-only momentum or RSI mean reversion with equal-weight top-N allocation. No live trading or investment advice.",
+        "**可选策略：** 横截面动量或 RSI 均值回归 + Top-N 等权配置，仅支持做多。不提供实盘交易或投资建议。"
     ))
