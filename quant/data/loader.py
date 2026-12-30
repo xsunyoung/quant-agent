@@ -21,6 +21,8 @@ def _normalise_frame(df: pd.DataFrame, ticker: str) -> pd.DataFrame:
         candidates = [c for c in df.columns if str(c).lower() in {"date", "日期"}]
         if candidates:
             df = df.rename(columns={candidates[0]: "date"})
+        elif "index" in df.columns and pd.api.types.is_datetime64_any_dtype(df["index"]):
+            df = df.rename(columns={"index": "date"})
     missing = (REQUIRED | {"date"}) - set(df.columns)
     if missing:
         raise ValueError(f"{ticker}: provider response missing {sorted(missing)}")
