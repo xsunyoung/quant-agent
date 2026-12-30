@@ -46,6 +46,11 @@ with st.sidebar:
     )
     tickers = list(dict.fromkeys(x.strip().upper() for x in tickers_text.split(",") if x.strip()))
     benchmark = st.text_input(tr("Benchmark", "基准指数"), "SPY").strip().upper()
+    data_source = st.selectbox(
+        tr("Market data provider", "行情数据源"),
+        options=["yfinance", "akshare"],
+        help=tr("yfinance: international tickers; AKShare: mainland China A-shares.", "yfinance：国际市场代码；AKShare：中国 A 股代码。")
+    )
     start = st.date_input(tr("Start date", "开始日期"), value=pd.Timestamp("2018-01-01"))
     end = st.date_input(tr("End date", "结束日期"), value=pd.Timestamp.today().date())
     lookback = st.slider(tr("Momentum lookback (sessions)", "动量回看周期（交易日）"), 40, 252, 126)
@@ -53,6 +58,11 @@ with st.sidebar:
     top_n = st.slider(tr("Number of holdings", "持仓数量"), 1, max(1, len(tickers)), min(3, max(1, len(tickers))))
     fee = st.number_input(tr("Fee (bps per turnover)", "交易手续费（每单位换手，基点）"), min_value=0.0, value=5.0, step=1.0)
     slippage = st.number_input(tr("Slippage (bps per turnover)", "滑点（每单位换手，基点）"), min_value=0.0, value=5.0, step=1.0)
+    st.divider()
+    st.subheader(tr("Local AI (optional)", "本地 AI（可选）"))
+    ollama_enabled = st.toggle(tr("Enable private Ollama analysis", "启用本地 Ollama 分析"), value=False)
+    ollama_model = st.text_input(tr("Ollama model", "Ollama 模型"), "qwen2.5:7b", disabled=not ollama_enabled)
+    ollama_base_url = st.text_input(tr("Ollama URL", "Ollama 地址"), "http://localhost:11434", disabled=not ollama_enabled)
     run = st.button(tr("Run research", "运行量化研究"), type="primary", use_container_width=True)
 
 st.info(tr(
@@ -87,6 +97,10 @@ with st.expander(tr("AI Quant Research Agent", "AI 量化研究 Agent"), expande
                         "top_n": top_n,
                         "fee_bps": fee,
                         "slippage_bps": slippage,
+                        "data_source": data_source,
+                        "ollama_enabled": ollama_enabled,
+                        "ollama_model": ollama_model,
+                        "ollama_base_url": ollama_base_url,
                     }
                     agent_result = run_quant_agent(agent_query, agent_config)
                     st.session_state["quantpilot_agent_report"] = agent_result["report"]
@@ -122,7 +136,8 @@ if run:
     requested = tickers if benchmark in tickers else tickers + [benchmark]
     with st.spinner(tr("Downloading data and running research...", "正在下载行情数据并运行研究...")):
         try:
-            raw = load_market_data(requested, str(start), str(end + pd.Timedelta(days=1)))
+            provider_end = str(end + pd.Timedelta(days=1)) if data_source == "yfinance" else str(end)
+            raw = load_market_data(requested, str(start), provider_end, source=data_source)
             close = raw.pivot(index="date", columns="ticker", values="close").sort_index()
             if benchmark not in close:
                 raise ValueError(tr(f"Benchmark {benchmark} is unavailable.", f"无法获取基准 {benchmark} 的数据。"))
@@ -206,7 +221,7 @@ if run:
 else:
     st.subheader(tr("Start a research experiment", "开始量化研究"))
     st.markdown(tr(
-        "Choose an ETF universe, benchmark, date range, momentum parameters and trading costs in the sidebar, then run the experiment. The dashboard reports performance, risk, allocation and downloadable CSV outputs.",
+        "Choose a market, universe, benchmark, date range, momentum parameters and trading costs in the sidebar. Optionally enable a local Ollama model for private research commentary.",
         "在左侧设置 ETF 股票池、基准指数、日期范围、动量参数和交易成本，然后运行研究。Dashboard 将展示绩效、风险、持仓配置，并支持下载 CSV 结果。"
     ))
     st.markdown(tr(
