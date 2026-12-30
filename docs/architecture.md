@@ -3,7 +3,7 @@
 ## Runtime components
 
 - **UI:** bilingual Streamlit dashboard with Plotly charts, CSV downloads and Markdown reports.
-- **Orchestration:** LangGraph state graph: deterministic configuration validation → provider fetch → strategy/backtest → benchmark risk → optional local Ollama commentary → report.
+- **Orchestration:** LangGraph state graph: constrained strategy planning (local Ollama when enabled, deterministic fallback otherwise) → provider fetch → strategy/backtest → benchmark risk → optional local Ollama commentary → report.
 - **Data adapters:** yfinance for international symbols; optional AKShare adapter for mainland China A-shares. Both normalize to a common daily OHLCV schema.
 - **Quant engine:** pandas/NumPy indicators, cross-sectional momentum, RSI mean reversion, long-only portfolio construction, lagged execution and turnover costs.
 - **Evaluation:** deterministic pytest suite and chronological walk-forward split utility.
