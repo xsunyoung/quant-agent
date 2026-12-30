@@ -9,4 +9,6 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install -e ".[dev,agent]"
+      - run: python -m compileall -q app agents quant
+      - run: python -m pip check
       - run: pytest
