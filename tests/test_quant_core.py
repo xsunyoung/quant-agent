@@ -36,3 +36,10 @@ def test_backtest_shifts_signal_and_applies_cost():
 def test_metrics_are_finite():
     metrics = calculate_metrics(pd.Series([0.01, -0.005, 0.002]))
     assert all(np.isfinite(v) for v in metrics.values())
+
+
+def test_ohlcv_rejects_inconsistent_high_low():
+    df = sample()
+    df.loc[0, "high"] = df.loc[0, "close"] - 1
+    with pytest.raises(ValueError, match="High must"):
+        validate_ohlcv(df)
