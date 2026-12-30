@@ -2,46 +2,78 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 import pandas as pd
 import streamlit as st
 import plotly.express as px
+
 from quant.data.loader import load_market_data
 from quant.strategies.cross_sectional import momentum_scores
 from quant.portfolio.engine import equal_weight_top_n, run_portfolio_backtest
 from quant.backtesting.benchmark import compare_to_benchmark
 
 st.set_page_config(page_title="QuantPilot AI", page_icon="📈", layout="wide")
-st.title("QuantPilot AI")
-st.caption("AI-assisted quantitative research workspace · US equities · Research-only prototype")
-with st.sidebar:
-    st.header("Research configuration")
-    tickers_text = st.text_input("Universe (comma-separated)", "SPY, QQQ, IWM, DIA, XLK, XLF")
-    tickers = list(dict.fromkeys(x.strip().upper() for x in tickers_text.split(",") if x.strip()))
-    benchmark = st.text_input("Benchmark", "SPY").strip().upper()
-    start = st.date_input("Start date", value=pd.Timestamp("2018-01-01"))
-    end = st.date_input("End date", value=pd.Timestamp.today().date())
-    lookback = st.slider("Momentum lookback (sessions)", 40, 252, 126)
-    skip_recent = st.slider("Skip most recent sessions", 0, 40, 21)
-    top_n = st.slider("Holdings", 1, max(1, len(tickers)), min(3, max(1, len(tickers))))
-    fee = st.number_input("Fee (bps per turnover)", min_value=0.0, value=5.0, step=1.0)
-    slippage = st.number_input("Slippage (bps per turnover)", min_value=0.0, value=5.0, step=1.0)
-    run = st.button("Run research", type="primary", use_container_width=True)
 
-st.info("Signals use historical prices and target weights take effect with a one-session lag. Results are hypothetical.")
+# Keep the language selector in the top-right corner of the application header.
+header_left, header_right = st.columns([8, 2])
+with header_right:
+    language = st.selectbox(
+        "Language / 语言",
+        options=["English", "简体中文"],
+        index=0,
+        key="qp_language",
+        label_visibility="collapsed",
+    )
+
+ZH = language == "简体中文"
+
+def tr(en: str, zh: str) -> str:
+    return zh if ZH else en
+
+with header_left:
+    st.title("QuantPilot AI")
+    st.caption(tr(
+        "AI-powered quantitative research workspace · US equities · Research prototype",
+        "AI 驱动的量化研究平台 · 美股 · 研究原型"
+    ))
+
+with st.sidebar:
+    st.header(tr("Research configuration", "研究参数"))
+    tickers_text = st.text_input(
+        tr("Universe (comma-separated)", "股票池（逗号分隔）"),
+        "SPY, QQQ, IWM, DIA, XLK, XLF",
+        help=tr("Enter ticker symbols such as SPY, QQQ and IWM.", "输入股票代码，例如 SPY、QQQ 和 IWM。")
+    )
+    tickers = list(dict.fromkeys(x.strip().upper() for x in tickers_text.split(",") if x.strip()))
+    benchmark = st.text_input(tr("Benchmark", "基准指数"), "SPY").strip().upper()
+    start = st.date_input(tr("Start date", "开始日期"), value=pd.Timestamp("2018-01-01"))
+    end = st.date_input(tr("End date", "结束日期"), value=pd.Timestamp.today().date())
+    lookback = st.slider(tr("Momentum lookback (sessions)", "动量回看周期（交易日）"), 40, 252, 126)
+    skip_recent = st.slider(tr("Skip most recent sessions", "跳过最近交易日"), 0, 40, 21)
+    top_n = st.slider(tr("Number of holdings", "持仓数量"), 1, max(1, len(tickers)), min(3, max(1, len(tickers))))
+    fee = st.number_input(tr("Fee (bps per turnover)", "交易手续费（每单位换手，基点）"), min_value=0.0, value=5.0, step=1.0)
+    slippage = st.number_input(tr("Slippage (bps per turnover)", "滑点（每单位换手，基点）"), min_value=0.0, value=5.0, step=1.0)
+    run = st.button(tr("Run research", "运行量化研究"), type="primary", use_container_width=True)
+
+st.info(tr(
+    "Signals use historical prices and target weights take effect with a one-session lag. Results are hypothetical, not investment advice.",
+    "策略信号仅使用历史价格，目标权重延后一交易日生效。回测结果为模拟结果，不构成投资建议。"
+))
+
 if run:
     if not tickers or start >= end:
-        st.error("Enter valid tickers and a start date earlier than the end date.")
+        st.error(tr("Enter valid tickers and a start date earlier than the end date.", "请输入有效股票代码，并确保开始日期早于结束日期。"))
         st.stop()
     requested = tickers if benchmark in tickers else tickers + [benchmark]
-    with st.spinner("Downloading data and running research..."):
+    with st.spinner(tr("Downloading data and running research...", "正在下载行情数据并运行研究...")):
         try:
             raw = load_market_data(requested, str(start), str(end + pd.Timedelta(days=1)))
             close = raw.pivot(index="date", columns="ticker", values="close").sort_index()
             if benchmark not in close:
-                raise ValueError(f"Benchmark {benchmark} is unavailable.")
+                raise ValueError(tr(f"Benchmark {benchmark} is unavailable.", f"无法获取基准 {benchmark} 的数据。"))
             assets = [t for t in tickers if t != benchmark and t in close.columns]
             if not assets:
-                raise ValueError("Add at least one investable asset other than the benchmark.")
+                raise ValueError(tr("Add at least one investable asset other than the benchmark.", "请至少添加一个不同于基准指数的可投资资产。"))
             prices = close[assets].dropna(how="all").ffill()
             scores = momentum_scores(prices, lookback, skip_recent)
             weights = equal_weight_top_n(scores, top_n)
@@ -49,34 +81,80 @@ if run:
             bench = close[benchmark].pct_change().reindex(result.index).fillna(0)
             comparison = compare_to_benchmark(result.portfolio_return, bench)
         except Exception as exc:
+            st.error(tr("Research run failed", "研究运行失败"))
             st.exception(exc)
             st.stop()
+
     m = comparison["strategy"]
     bm = comparison["benchmark"]
+    st.subheader(tr("Performance overview", "绩效概览"))
     cols = st.columns(5)
-    cols[0].metric("Portfolio return", f"{m['total_return']:.1%}")
+    cols[0].metric(tr("Portfolio return", "组合收益率"), f"{m['total_return']:.1%}")
     cols[1].metric("CAGR", f"{m['cagr']:.1%}")
     cols[2].metric("Sharpe", f"{m['sharpe']:.2f}")
-    cols[3].metric("Max drawdown", f"{m['max_drawdown']:.1%}")
-    cols[4].metric("Volatility", f"{m['volatility']:.1%}")
+    cols[3].metric(tr("Max drawdown", "最大回撤"), f"{m['max_drawdown']:.1%}")
+    cols[4].metric(tr("Volatility", "年化波动率"), f"{m['volatility']:.1%}")
+
     equity = pd.DataFrame({"QuantPilot": result.equity, benchmark: (1 + bench).cumprod()})
-    st.plotly_chart(px.line(equity, title="Growth of $1 (hypothetical)"), use_container_width=True)
+    st.plotly_chart(px.line(
+        equity,
+        title=tr("Growth of $1 (hypothetical)", "1 美元累计净值曲线（模拟）"),
+        labels={"value": tr("Portfolio value", "组合净值"), "index": tr("Date", "日期")}
+    ), use_container_width=True)
+
     left, right = st.columns(2)
     with left:
-        st.subheader("Benchmark comparison")
-        st.dataframe(pd.DataFrame([m, bm], index=["QuantPilot", benchmark]).style.format("{:.3f}"), use_container_width=True)
+        st.subheader(tr("Benchmark comparison", "基准对比"))
+        comparison_table = pd.DataFrame(
+            [m, bm],
+            index=["QuantPilot", benchmark]
+        ).rename(columns={
+            "total_return": tr("Total return", "总收益率"),
+            "cagr": "CAGR",
+            "sharpe": "Sharpe",
+            "max_drawdown": tr("Max drawdown", "最大回撤"),
+            "volatility": tr("Volatility", "波动率"),
+        })
+        st.dataframe(comparison_table.style.format("{:.3f}"), use_container_width=True)
     with right:
-        st.subheader("Latest target allocation")
+        st.subheader(tr("Latest target allocation", "最新目标持仓"))
         alloc = weights.iloc[-1]
         alloc = alloc[alloc > 0].sort_values(ascending=False)
         if not alloc.empty:
-            st.plotly_chart(px.pie(values=alloc.values, names=alloc.index), use_container_width=True)
+            st.plotly_chart(px.pie(
+                values=alloc.values,
+                names=alloc.index,
+                title=tr("Portfolio weights", "组合权重")
+            ), use_container_width=True)
         else:
-            st.warning("No positive momentum candidates on the latest date.")
-    st.subheader("Backtest diagnostics")
+            st.warning(tr("No positive momentum candidates on the latest date.", "最新日期没有符合条件的正动量标的。"))
+
+    st.subheader(tr("Backtest diagnostics", "回测明细"))
     st.dataframe(result.tail(20), use_container_width=True)
-    st.download_button("Download backtest CSV", result.to_csv().encode(), "quantpilot_backtest.csv", "text/csv")
-    st.download_button("Download target weights", weights.to_csv().encode(), "quantpilot_weights.csv", "text/csv")
+    download_left, download_right = st.columns(2)
+    with download_left:
+        st.download_button(
+            tr("Download backtest CSV", "下载回测数据 CSV"),
+            result.to_csv().encode("utf-8"),
+            "quantpilot_backtest.csv",
+            "text/csv",
+            use_container_width=True
+        )
+    with download_right:
+        st.download_button(
+            tr("Download target weights", "下载目标持仓权重"),
+            weights.to_csv().encode("utf-8"),
+            "quantpilot_weights.csv",
+            "text/csv",
+            use_container_width=True
+        )
 else:
-    st.markdown("### Start a research experiment\nChoose an ETF universe, benchmark, date range, momentum parameters and trading costs in the sidebar, then run the experiment. The dashboard reports performance, risk, allocation and downloadable CSV outputs.")
-    st.markdown("**Current strategy:** long-only cross-sectional momentum with equal-weight top-N allocation. No live trading or investment advice.")
+    st.subheader(tr("Start a research experiment", "开始量化研究"))
+    st.markdown(tr(
+        "Choose an ETF universe, benchmark, date range, momentum parameters and trading costs in the sidebar, then run the experiment. The dashboard reports performance, risk, allocation and downloadable CSV outputs.",
+        "在左侧设置 ETF 股票池、基准指数、日期范围、动量参数和交易成本，然后运行研究。Dashboard 将展示绩效、风险、持仓配置，并支持下载 CSV 结果。"
+    ))
+    st.markdown(tr(
+        "**Current strategy:** long-only cross-sectional momentum with equal-weight top-N allocation. No live trading or investment advice.",
+        "**当前策略：** 横截面动量选股 + Top-N 等权配置，仅支持做多。不提供实盘交易或投资建议。"
+    ))
