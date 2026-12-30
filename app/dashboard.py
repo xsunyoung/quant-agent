@@ -48,11 +48,12 @@ with st.sidebar:
     )
     tickers = list(dict.fromkeys(x.strip().upper() for x in tickers_text.split(",") if x.strip()))
     benchmark = st.text_input(tr("Benchmark", "基准指数"), "SPY").strip().upper()
-    strategy = st.selectbox(
+    strategy_choice = st.selectbox(
         tr("Strategy", "策略"),
-        options=["momentum", "mean_reversion"],
-        format_func=lambda value: tr("Cross-sectional momentum", "横截面动量") if value == "momentum" else tr("RSI mean reversion", "RSI 均值回归"),
+        options=["auto", "momentum", "mean_reversion"],
+        format_func=lambda value: tr("AI choose from question", "由 AI 根据问题选择") if value == "auto" else (tr("Cross-sectional momentum", "横截面动量") if value == "momentum" else tr("RSI mean reversion", "RSI 均值回归")),
     )
+    strategy = "momentum" if strategy_choice == "auto" else strategy_choice
     data_source = st.selectbox(
         tr("Market data provider", "行情数据源"),
         options=["yfinance", "akshare"],
@@ -67,7 +68,7 @@ with st.sidebar:
     slippage = st.number_input(tr("Slippage (bps per turnover)", "滑点（每单位换手，基点）"), min_value=0.0, value=5.0, step=1.0)
     st.divider()
     st.subheader(tr("Local AI (optional)", "本地 AI（可选）"))
-    ollama_enabled = st.toggle(tr("Enable private Ollama analysis", "启用本地 Ollama 分析"), value=False)
+    ollama_enabled = st.toggle(tr("Enable local Ollama planner and analysis", "启用本地 Ollama 研究规划与分析"), value=False)
     ollama_model = st.text_input(tr("Ollama model", "Ollama 模型"), "qwen2.5:7b", disabled=not ollama_enabled)
     ollama_base_url = st.text_input(tr("Ollama URL", "Ollama 地址"), os.getenv("OLLAMA_BASE_URL", "http://localhost:11434"), disabled=not ollama_enabled)
     run = st.button(tr("Run research", "运行量化研究"), type="primary", use_container_width=True)
@@ -106,11 +107,12 @@ with st.expander(tr("AI Quant Research Agent", "AI 量化研究 Agent"), expande
                         "fee_bps": fee,
                         "slippage_bps": slippage,
                         "data_source": data_source,
-                        "strategy": strategy,
                         "ollama_enabled": ollama_enabled,
                         "ollama_model": ollama_model,
                         "ollama_base_url": ollama_base_url,
                     }
+                    if strategy_choice != "auto":
+                        agent_config["strategy"] = strategy_choice
                     agent_result = run_quant_agent(agent_query, agent_config)
                     st.session_state["quantpilot_agent_report"] = agent_result["report"]
                     st.session_state["quantpilot_agent_comparison"] = agent_result["comparison"]
