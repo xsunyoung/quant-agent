@@ -1,4 +1,5 @@
 from __future__ import annotations
+import os
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -62,7 +63,7 @@ with st.sidebar:
     st.subheader(tr("Local AI (optional)", "本地 AI（可选）"))
     ollama_enabled = st.toggle(tr("Enable private Ollama analysis", "启用本地 Ollama 分析"), value=False)
     ollama_model = st.text_input(tr("Ollama model", "Ollama 模型"), "qwen2.5:7b", disabled=not ollama_enabled)
-    ollama_base_url = st.text_input(tr("Ollama URL", "Ollama 地址"), "http://localhost:11434", disabled=not ollama_enabled)
+    ollama_base_url = st.text_input(tr("Ollama URL", "Ollama 地址"), os.getenv("OLLAMA_BASE_URL", "http://localhost:11434"), disabled=not ollama_enabled)
     run = st.button(tr("Run research", "运行量化研究"), type="primary", use_container_width=True)
 
 st.info(tr(
@@ -87,11 +88,12 @@ with st.expander(tr("AI Quant Research Agent", "AI 量化研究 Agent"), expande
             with st.spinner(tr("Agent is planning, fetching data, backtesting and writing the report...", "Agent 正在规划研究、获取数据、执行回测并撰写报告...")):
                 try:
                     from agents.graph import run_quant_agent
+                    agent_end = str(end + pd.Timedelta(days=1)) if data_source == "yfinance" else str(end)
                     agent_config = {
                         "tickers": [ticker for ticker in tickers if ticker != benchmark],
                         "benchmark": benchmark,
                         "start": str(start),
-                        "end": str(end + pd.Timedelta(days=1)),
+                        "end": agent_end,
                         "lookback": lookback,
                         "skip_recent": skip_recent,
                         "top_n": top_n,
