@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import pandas as pd
 import yfinance as yf
+from quant.data.validation import validate_ohlcv
 
 REQUIRED = {"open", "high", "low", "close", "volume"}
 
@@ -81,4 +82,6 @@ def load_market_data(tickers: list[str], start: str, end: str, source: str = "yf
     if not frames:
         raise ValueError(f"No market data returned from {source}")
     out = pd.concat(frames, ignore_index=True).drop_duplicates(["ticker", "date"], keep="last")
-    return out.sort_values(["ticker", "date"]).reset_index(drop=True)
+    out = out.sort_values(["ticker", "date"]).reset_index(drop=True)
+    validate_ohlcv(out)
+    return out
