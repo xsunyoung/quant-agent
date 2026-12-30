@@ -25,3 +25,33 @@ def test_planner_rejects_invalid_market_data_source():
         assert "data_source" in str(exc)
     else:
         raise AssertionError("Expected invalid data source to be rejected")
+
+
+def test_local_planner_can_select_strategy(monkeypatch):
+    import agents.graph as graph_module
+
+    monkeypatch.setattr(
+        graph_module, "generate_local_plan",
+        lambda *args, **kwargs: {"strategy": "mean_reversion", "rationale": "The request asks for RSI oversold signals."},
+    )
+    result = graph_module.plan_research({
+        "query": "Find oversold names",
+        "config": {"ollama_enabled": True},
+    })
+    assert result["config"]["strategy"] == "mean_reversion"
+    assert "RSI" in result["config"]["strategy_note"]
+
+
+def test_local_planner_failure_uses_deterministic_fallback(monkeypatch):
+    import agents.graph as graph_module
+
+    def fail(*args, **kwargs):
+        raise RuntimeError("Ollama offline")
+
+    monkeypatch.setattr(graph_module, "generate_local_plan", fail)
+    result = graph_module.plan_research({
+        "query": "Test momentum",
+        "config": {"ollama_enabled": True},
+    })
+    assert result["config"]["strategy"] == "momentum"
+    assert "fallback" in result["config"]["planner_rationale"]
