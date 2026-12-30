@@ -37,7 +37,7 @@ def plan_research(state: QuantResearchState) -> dict:
     config["strategy_note"] = (
         "Long-only cross-sectional momentum, equal-weight top-N."
         if not any(term in query.lower() for term in ("mean reversion", "均值回归"))
-        else "The requested mean-reversion strategy is not implemented; this run remains cross-sectional momentum."
+        else "Mean-reversion execution is not enabled in this release; this run remains cross-sectional momentum."
     )
     return {"config": config, "errors": []}
 
