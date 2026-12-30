@@ -18,7 +18,8 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0", "ruff>=0.5"]
-agent = ["langgraph>=0.2", "langchain-openai>=0.2"]
+agent = ["langgraph>=0.2"]
+china-data = ["akshare>=1.16"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
