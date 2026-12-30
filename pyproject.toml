@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "quantpilot-ai"
+version = "0.2.0"
+description = "AI-assisted quantitative research prototype for US equities"
+requires-python = ">=3.10"
+dependencies = [
+  "pandas>=2.0",
+  "numpy>=1.24",
+  "yfinance>=0.2",
+  "pydantic>=2.0",
+  "streamlit>=1.30",
+  "plotly>=5.18"
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "ruff>=0.5"]
+agent = ["langgraph>=0.2", "langchain-openai>=0.2"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
