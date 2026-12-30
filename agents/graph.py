@@ -119,6 +119,10 @@ Explain what the historical comparison does and does not show. Discuss drawdown,
 def write_report(state: QuantResearchState) -> dict:
     c, comparison = state["config"], state["comparison"]
     s, b = comparison["strategy"], comparison["benchmark"]
+    parameters = (
+        f"Momentum lookback: {c['lookback']} sessions, skip: {c['skip_recent']} sessions"
+        if c["strategy"] == "momentum" else "RSI period 14, oversold threshold 30"
+    )
     report = f"""# QuantPilot AI — Research Report
 
 ## Research question
@@ -127,7 +131,8 @@ def write_report(state: QuantResearchState) -> dict:
 ## Methodology
 {c['strategy_note']}
 Data source: {c['data_source']}. Universe: {', '.join(c['tickers'])}. Benchmark: {c['benchmark']}.
-Period: {c['start']} to {c['end']}. Momentum lookback: {c['lookback']} sessions; skip: {c['skip_recent']} sessions; top-N: {c['top_n']}.
+Observed period: {state['backtest'].index.min():%Y-%m-%d} to {state['backtest'].index.max():%Y-%m-%d}.
+Parameters: {parameters}. Top-N: {c['top_n']}.
 Trading costs: {c['fee_bps']} bps fees and {c['slippage_bps']} bps slippage per unit turnover.
 Aligned observations: {comparison['observations']}.
 
