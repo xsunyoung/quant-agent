@@ -60,6 +60,61 @@ st.info(tr(
     "策略信号仅使用历史价格，目标权重延后一交易日生效。回测结果为模拟结果，不构成投资建议。"
 ))
 
+with st.expander(tr("AI Quant Research Agent", "AI 量化研究 Agent"), expanded=True):
+    agent_query = st.text_area(
+        tr("Research question", "研究问题"),
+        value=tr(
+            "Evaluate a cross-sectional momentum strategy across this ETF universe against the selected benchmark. Explain performance and risks.",
+            "评估当前 ETF 股票池的横截面动量策略，与所选基准比较，并解释策略表现和风险。"
+        ),
+        height=100,
+    )
+    run_agent = st.button(tr("Run AI research workflow", "运行 AI 研究工作流"), key="run_quant_agent")
+    if run_agent:
+        if not tickers or start >= end:
+            st.error(tr("Check the universe and date range first.", "请先检查股票池和日期范围。"))
+        else:
+            with st.spinner(tr("Agent is planning, fetching data, backtesting and writing the report...", "Agent 正在规划研究、获取数据、执行回测并撰写报告...")):
+                try:
+                    from agents.graph import run_quant_agent
+                    agent_config = {
+                        "tickers": [ticker for ticker in tickers if ticker != benchmark],
+                        "benchmark": benchmark,
+                        "start": str(start),
+                        "end": str(end + pd.Timedelta(days=1)),
+                        "lookback": lookback,
+                        "skip_recent": skip_recent,
+                        "top_n": top_n,
+                        "fee_bps": fee,
+                        "slippage_bps": slippage,
+                    }
+                    agent_result = run_quant_agent(agent_query, agent_config)
+                    st.session_state["quantpilot_agent_report"] = agent_result["report"]
+                    st.session_state["quantpilot_agent_comparison"] = agent_result["comparison"]
+                    st.session_state["quantpilot_agent_backtest"] = agent_result["backtest"]
+                except Exception as exc:
+                    st.error(tr("Agent workflow failed", "Agent 工作流执行失败"))
+                    st.exception(exc)
+
+    if "quantpilot_agent_report" in st.session_state:
+        agent_comparison = st.session_state["quantpilot_agent_comparison"]
+        strategy_metrics = agent_comparison["strategy"]
+        benchmark_metrics = agent_comparison["benchmark"]
+        st.subheader(tr("Agent research results", "Agent 研究结果"))
+        metric_cols = st.columns(4)
+        metric_cols[0].metric(tr("Strategy CAGR", "策略年化收益"), f"{strategy_metrics['cagr']:.2%}")
+        metric_cols[1].metric("Sharpe", f"{strategy_metrics['sharpe']:.2f}")
+        metric_cols[2].metric(tr("Maximum drawdown", "最大回撤"), f"{strategy_metrics['max_drawdown']:.2%}")
+        metric_cols[3].metric(tr("Benchmark CAGR", "基准年化收益"), f"{benchmark_metrics['cagr']:.2%}")
+        st.markdown(st.session_state["quantpilot_agent_report"])
+        st.download_button(
+            tr("Download AI research report", "下载 AI 研究报告"),
+            st.session_state["quantpilot_agent_report"].encode("utf-8"),
+            "quantpilot_research_report.md",
+            "text/markdown",
+            key="download_agent_report",
+        )
+
 if run:
     if not tickers or start >= end:
         st.error(tr("Enter valid tickers and a start date earlier than the end date.", "请输入有效股票代码，并确保开始日期早于结束日期。"))
