@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "quantpilot-ai"
-version = "0.2.0"
-description = "AI-assisted quantitative research prototype for US equities"
+version = "0.4.0"
+description = "Bilingual AI-assisted quantitative research workspace with optional local LLM"
 requires-python = ">=3.10"
 dependencies = [
   "pandas>=2.0",
