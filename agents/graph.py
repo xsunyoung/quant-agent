@@ -43,8 +43,8 @@ def plan_research(state: QuantResearchState) -> dict:
                 term in query.lower() for term in ("mean reversion", "mean-reversion", "均值回归", "rsi")
             )
             config["strategy"] = "mean_reversion" if requested_mean_reversion else "momentum"
-    if config["data_source"] not in {"yfinance", "akshare"}:
-        raise ValueError("data_source must be yfinance or akshare")
+    if config["data_source"] not in {"yfinance", "akshare", "demo"}:
+        raise ValueError("data_source must be demo, yfinance or akshare")
     if config["strategy"] not in {"momentum", "mean_reversion"}:
         raise ValueError("strategy must be momentum or mean_reversion")
     if not config["tickers"]:
@@ -99,7 +99,7 @@ def analyze_with_local_llm(state: QuantResearchState) -> dict:
         return {"ai_analysis": "Local LLM analysis is disabled. Enable Ollama in the dashboard to generate private, local commentary."}
     s, b = state["comparison"]["strategy"], state["comparison"]["benchmark"]
     prompt = f"""Research question: {state.get('query', 'Cross-sectional momentum research')}
-Data source: {c['data_source']}
+Data source: {c['data_source']} (demo means synthetic prices only)
 Universe: {', '.join(c['tickers'])}; benchmark: {c['benchmark']}
 Period: {c['start']} to {c['end']}
 Strategy: {c['strategy_note']}
@@ -146,6 +146,8 @@ Aligned observations: {comparison['observations']}.
 ## Limitations
 This is a historical simulation, not a forecast or investment recommendation. ETF history is not point-in-time constituent data. Results are sensitive to data revisions, corporate actions, missing observations, selection bias, liquidity, market impact, taxes and simplified transaction costs. No live trading is performed.
 """
+    if c["data_source"] == "demo":
+        report = "> **Synthetic data / 模拟数据** — No actual market prices. 标的名称仅为标签。\n\n" + report.replace("This is a historical simulation", "This is a synthetic simulation")
     return {"report": report}
 
 

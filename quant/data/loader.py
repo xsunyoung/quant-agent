@@ -75,10 +75,13 @@ def load_market_data(tickers: list[str], start: str, end: str, source: str = "yf
     source = source.lower().strip()
     if source == "yfinance":
         frames = _load_yfinance(tickers, start, end)
+    elif source == "demo":
+        from quant.data.demo import demo_frames
+        frames = demo_frames(tickers, start, end)
     elif source == "akshare":
         frames = _load_akshare(tickers, start, end)
     else:
-        raise ValueError("Unsupported data source. Choose yfinance or akshare.")
+        raise ValueError("Unsupported data source. Choose demo, yfinance or akshare.")
     if not frames:
         raise ValueError(f"No market data returned from {source}")
     out = pd.concat(frames, ignore_index=True).drop_duplicates(["ticker", "date"], keep="last")
