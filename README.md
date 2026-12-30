@@ -9,7 +9,7 @@ An AI-assisted quantitative research workspace for systematic strategy experimen
 - Bilingual English / Simplified Chinese Streamlit dashboard.
 - Daily OHLCV ingestion through yfinance (international tickers) or optional AKShare (mainland China A-shares).
 - Data normalization, validation and technical features (SMA, RSI, MACD, returns, volatility and momentum).
-- Long-only cross-sectional momentum with equal-weight top-N allocation.
+- Long-only cross-sectional momentum and RSI mean reversion with equal-weight top-N allocation.
 - One-session-lagged holdings and turnover-based fee/slippage accounting.
 - CAGR, Sharpe, volatility, maximum drawdown and benchmark-relative metrics.
 - LangGraph workflow: plan → data → backtest → risk → optional local LLM analysis → report.
@@ -68,7 +68,7 @@ Then enable Local AI in the app. The Compose profile exposes Ollama only within 
 
 For US ETFs, try universe `QQQ, IWM, DIA, XLK, XLF`, benchmark `SPY`, momentum lookback 126 sessions, skip recent 21 sessions, top-N 3. For mainland China, select AKShare and enter A-share codes with a same-market benchmark.
 
-The strategy ranks assets by lagged momentum, allocates equally to the top N positive-score assets and applies weights on the next session. This is a baseline research example, not an investment recommendation.
+The momentum strategy ranks assets by lagged returns; RSI mean reversion selects oversold assets (RSI below 30). Both allocate equally to the top N positive-score assets and apply weights on the next session. These are baseline research examples, not investment recommendations.
 
 ## Project structure
 
