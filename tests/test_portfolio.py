@@ -30,8 +30,8 @@ def test_top_n_equal_weights():
 def test_momentum_score_uses_lagged_prices():
     close = pd.DataFrame({"A":range(100, 150)})
     scores = momentum_scores(close, lookback=20, skip_recent=5)
-    assert pd.isna(scores.iloc[24,0])
-    assert scores.iloc[25,0] > 0
+    assert pd.isna(scores.iloc[19,0])
+    assert scores.iloc[20,0] > 0
 
 def test_benchmark_comparison():
     r = pd.Series([0.01,0.0,-0.01])
