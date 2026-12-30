@@ -9,9 +9,10 @@ def test_planner_uses_safe_defaults_and_preserves_query():
     assert config["lookback"] == 126
     assert config["top_n"] == 3
 
-def test_planner_discloses_unsupported_strategy():
+def test_planner_selects_mean_reversion_from_research_question():
     result = plan_research({"query": "Please test mean reversion", "config": {}})
-    assert "not enabled" in result["config"]["strategy_note"]
+    assert result["config"]["strategy"] == "mean_reversion"
+    assert "RSI mean reversion" in result["config"]["strategy_note"]
 
 def test_langgraph_compiles():
     graph = build_quant_graph()
