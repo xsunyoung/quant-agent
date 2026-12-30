@@ -1,43 +1,89 @@
 # QuantPilot AI
 
-AI-assisted quantitative research platform for US equities.
+An AI-assisted quantitative research workspace for systematic strategy experiments. It combines Streamlit, Plotly, a reproducible Python backtesting core, optional AKShare market data, LangGraph orchestration and an optional local Ollama model.
 
-QuantPilot turns a systematic investing hypothesis into a reproducible experiment: market data → signal construction → portfolio weights → cost-aware backtest → benchmark and risk review.
+> Research software only. No brokerage integration, live orders, personalized investment advice or return guarantees.
 
-> Research prototype only. No live trading, brokerage integration, personalized investment advice, or return guarantees.
+## Capabilities
 
-## Features
-- Daily OHLCV ingestion via yfinance (prototype source; subject to provider terms and availability).
-- Data validation and technical indicators (SMA, RSI, MACD, returns, volatility, momentum).
-- Long-only cross-sectional momentum and equal-weight top-N portfolio construction.
-- Lagged target weights and turnover-based fees/slippage.
-- CAGR, Sharpe, volatility, maximum drawdown and benchmark comparison.
-- Chronological walk-forward split utility.
-- Streamlit dashboard with downloadable results.
-- Deterministic unit tests and GitHub Actions CI.
+- Bilingual English / Simplified Chinese Streamlit dashboard.
+- Daily OHLCV ingestion through yfinance (international tickers) or optional AKShare (mainland China A-shares).
+- Data normalization, validation and technical features (SMA, RSI, MACD, returns, volatility and momentum).
+- Long-only cross-sectional momentum with equal-weight top-N allocation.
+- One-session-lagged holdings and turnover-based fee/slippage accounting.
+- CAGR, Sharpe, volatility, maximum drawdown and benchmark-relative metrics.
+- LangGraph workflow: plan → data → backtest → risk → optional local LLM analysis → report.
+- Optional privacy-first Ollama commentary; when enabled, research prompts and result summaries are sent only to the configured Ollama endpoint.
+- Downloadable CSV results and Markdown research reports.
+- Docker deployment and deterministic unit tests.
 
 ## Quick start
-Python 3.10+ recommended.
 
-    python -m venv .venv
-    # Windows: .venv\\Scripts\\activate
-    # macOS/Linux: source .venv/bin/activate
-    pip install -e ".[dev]"
-    pytest
-    streamlit run app/dashboard.py
+Python 3.11 recommended.
+
+```bash
+python -m venv .venv
+# Windows: .venv\\Scripts\\activate
+# macOS/Linux: source .venv/bin/activate
+pip install -e ".[dev,agent]"
+pytest
+streamlit run app/dashboard.py
+```
+
+## Data providers
+
+- **yfinance**: international symbols such as SPY, QQQ, AAPL. The app requests auto-adjusted daily prices.
+- **AKShare**: mainland China A-share codes such as 600000 and 000001. Install with `pip install -e ".[china-data]"`. AKShare source availability, exchange coverage and terms are subject to the provider.
+
+Use a benchmark from the same market and data source as the investable universe. Data provider end-date conventions are handled separately by the dashboard.
+
+## Local Ollama (optional)
+
+1. Install Ollama from https://ollama.com.
+2. Start the Ollama service.
+3. Pull a model, for example: `ollama pull qwen2.5:7b`.
+4. Run QuantPilot locally and enable **Local AI** in the sidebar.
+5. Keep the default URL `http://localhost:11434`, or set `OLLAMA_BASE_URL` to a reachable Ollama endpoint.
+
+The deterministic backtest works without Ollama. If Ollama is unavailable, the workflow still produces the metrics and report with an explanatory status. In a remote deployment, localhost refers to the app host/container, not the user's laptop; configure a private reachable Ollama endpoint or leave local AI disabled.
+
+## Docker
+
+```bash
+docker compose up --build
+```
+
+Open http://localhost:8501.
+
+To run Ollama as an optional Compose service:
+
+```bash
+docker compose --profile local-ai up --build
+docker compose exec ollama ollama pull qwen2.5:7b
+```
+
+Then enable Local AI in the app. The Compose profile exposes Ollama only within the Compose network; do not expose its port publicly without appropriate access controls.
 
 ## First experiment
-In the dashboard choose an ETF universe such as SPY, QQQ, IWM, DIA, XLK, XLF, set SPY as benchmark, choose a date range, then run research. The baseline ranks assets by lagged momentum (default 126 sessions, skipping latest 21), allocates equally to top N positive-score assets and applies weights next session.
 
-## Layout
-- app/: Streamlit UI
-- quant/data/: market data ingestion and validation
-- quant/features/: technical features
-- quant/strategies/: signals
-- quant/portfolio/: portfolio construction and simulation
-- quant/backtesting/: backtest and metrics
-- quant/evaluation/: chronological validation
-- tests/: deterministic tests
+For US ETFs, try universe `QQQ, IWM, DIA, XLK, XLF`, benchmark `SPY`, momentum lookback 126 sessions, skip recent 21 sessions, top-N 3. For mainland China, select AKShare and enter A-share codes with a same-market benchmark.
 
-## Research caveats
-ETF history is not a point-in-time constituent dataset. Results may be affected by selection bias, corporate actions, missing observations, vendor revisions, trading calendars, liquidity, spreads, market impact and taxes. The simple cost model is illustrative. Walk-forward utilities are scaffolding; model selection must occur on training data only.
+The strategy ranks assets by lagged momentum, allocates equally to the top N positive-score assets and applies weights on the next session. This is a baseline research example, not an investment recommendation.
+
+## Project structure
+
+- `app/`: Streamlit UI
+- `agents/`: LangGraph research workflow
+- `quant/ai/`: local Ollama client
+- `quant/data/`: data providers and validation
+- `quant/features/`: technical indicators
+- `quant/strategies/`: signals and momentum
+- `quant/portfolio/`: portfolio construction and simulation
+- `quant/backtesting/`: performance and benchmark metrics
+- `quant/evaluation/`: chronological validation utilities
+- `tests/`: deterministic tests
+- `docs/`: product, architecture, deployment and release notes
+
+## Research limitations
+
+ETF history is not point-in-time constituent data. Survivorship and selection bias, corporate actions, missing observations, vendor revisions, trading calendars, liquidity, spreads, market impact and taxes can materially affect results. The cost model is illustrative. Walk-forward utilities are provided as validation scaffolding; model selection must occur only on training data. The local LLM explains supplied historical metrics and must not be treated as a source of market facts.
