@@ -1,23 +1,28 @@
 # QuantPilot AI Release Checklist
 
-## Product
+## Implemented in repository
 - [x] Bilingual English / Simplified Chinese dashboard.
-- [x] Historical daily data ingestion (prototype provider).
-- [x] Cross-sectional momentum portfolio.
-- [x] Lagged holdings and turnover cost accounting.
+- [x] Daily OHLCV ingestion via yfinance.
+- [x] Optional AKShare provider for mainland China A-shares.
+- [x] OHLCV normalization and validation.
+- [x] Cross-sectional momentum and equal-weight top-N portfolio.
+- [x] Lagged holdings and turnover-based cost accounting.
 - [x] Benchmark comparison and risk metrics.
-- [x] LangGraph deterministic research workflow.
-- [x] Markdown report generation.
-- [x] CSV downloads.
-- [x] Docker launch configuration.
+- [x] LangGraph workflow with deterministic plan and orchestration.
+- [x] Optional local Ollama commentary with graceful fallback.
+- [x] Markdown research report and CSV downloads.
+- [x] Docker image and optional Ollama Compose profile.
+- [x] Unit tests and GitHub Actions CI.
 
-## Verification still required before public V1.0
-- [ ] Latest GitHub Actions run green.
+## Required before calling it production-ready
+- [ ] Latest CI run green on the latest commit.
+- [ ] Install and verify AKShare against current A-share provider responses.
+- [ ] End-to-end run against a fixed, versioned market-data fixture.
 - [ ] Browser QA on desktop and mobile.
-- [ ] Successful live market-data request in deployment environment.
-- [ ] Streamlit Cloud or container hosting deployment.
-- [ ] Full end-to-end test using a fixed reproducible date range.
-- [ ] Review data licensing and provider terms for intended use.
+- [ ] Deploy to a hosting account and verify public/private access.
+- [ ] Configure authentication, HTTPS, monitoring and resource limits for public use.
+- [ ] Review data-provider licensing and commercial usage rights.
+- [ ] Security review of any remote Ollama endpoint.
 
 ## Known scope limitations
-The current Planner is deterministic, not an LLM-powered autonomous reasoning agent. The product currently executes cross-sectional momentum only. No live trading, brokerage connection, point-in-time constituent history, realistic market impact or investment recommendations are provided.
+This is a research MVP, not an execution platform. No futures contract specifications, margin model, order routing, brokerage connection, live trading, point-in-time constituent data or guaranteed real-time feed is included. The LLM comments on supplied metrics; it does not independently verify market facts. Historical simulations are not forecasts or investment recommendations.
