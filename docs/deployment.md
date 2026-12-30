@@ -55,3 +55,12 @@ Community Cloud does not share the user's local Ollama process. Leave Local AI d
 - Configure HTTPS, reverse proxy and network restrictions.
 - Run end-to-end tests against fixed, versioned datasets.
 - Complete browser QA and a security review.
+
+## Versioned container publishing
+
+Pushing a Git tag matching `v*` triggers `.github/workflows/docker.yml`, which builds and publishes the container to GitHub Container Registry (GHCR) using the repository's GitHub Actions token. After a release tag is pushed, the image is published as:
+
+- `ghcr.io/xsunyoung/quant-agent:<tag>`
+- `ghcr.io/xsunyoung/quant-agent:latest`
+
+The package visibility may need to be changed to public in GitHub Packages if the image should be pulled without authentication.
