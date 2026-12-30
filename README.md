@@ -21,6 +21,12 @@ An AI-assisted quantitative research workspace for systematic strategy experimen
 
 Python 3.11 recommended.
 
+**Windows:** double-click `run_windows.bat`.
+
+**macOS/Linux:** run `bash run_local.sh`.
+
+Manual setup:
+
 ```bash
 python -m venv .venv
 # Windows: .venv\\Scripts\\activate
@@ -68,7 +74,7 @@ Then enable Local AI in the app. The Compose profile exposes Ollama only within 
 
 For US ETFs, try universe `QQQ, IWM, DIA, XLK, XLF`, benchmark `SPY`, momentum lookback 126 sessions, skip recent 21 sessions, top-N 3. For mainland China, select AKShare and enter A-share codes with a same-market benchmark.
 
-The momentum strategy ranks assets by lagged returns; RSI mean reversion selects oversold assets (RSI below 30). Both allocate equally to the top N positive-score assets and apply weights on the next session. These are baseline research examples, not investment recommendations.
+The momentum strategy ranks assets by lagged returns; RSI mean reversion selects oversold assets (RSI below 30). Both allocate equally to the top N positive-score assets and apply weights on the next session. In Agent mode, Auto strategy selection uses the local Ollama planner when enabled, otherwise a deterministic keyword fallback. The standard backtest defaults Auto to momentum. These are baseline research examples, not investment recommendations.
 
 ## Project structure
 
