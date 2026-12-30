@@ -1,11 +1,20 @@
 # Dataset Plan
 
-Initial universe: liquid US ETFs (SPY, QQQ, IWM, DIA, XLK, XLF, XLE, XLV). Daily bars are sufficient for the MVP.
+## Supported prototype sources
 
-Required fields: date, ticker, open, high, low, close, adjusted close (or consistently adjusted OHLC), volume, source, retrieved_at.
+- **yfinance:** international symbols, including US-listed ETFs and equities. The adapter requests auto-adjusted daily bars.
+- **AKShare (optional):** mainland China A-share daily history, using adjusted daily OHLCV. Install with `pip install -e ".[china-data]"`.
 
-Prototype source: yfinance, subject to provider availability, terms, and usage restrictions. For production or public distribution, use a licensed provider and preserve point-in-time corporate-action and universe metadata.
+Use a benchmark from the same market, currency and provider as the investable universe. Do not mix A-share assets with a US ETF benchmark and interpret the result as a meaningful relative comparison.
 
-Quality checks: schema, duplicate ticker/date keys, monotonic dates, positive prices, non-negative volume, missing sessions, stale observations, and adjustment consistency.
+## Required normalized fields
 
-Avoid survivorship bias by using point-in-time constituents for historical single-stock universes. ETF prototype results do not eliminate all selection or benchmark biases.
+`date, ticker, open, high, low, close, volume`.
+
+The adapter normalizes English/Chinese provider column names, parses dates and numeric values, removes incomplete rows and duplicate ticker/date keys. The validation module additionally checks positive prices, non-negative volume and monotonic dates.
+
+## Production requirements
+
+Prototype providers are subject to availability, terms and usage restrictions. For production or public distribution, use a licensed provider and preserve source, retrieval timestamp, point-in-time corporate-action adjustments, trading calendars and universe metadata.
+
+Avoid survivorship bias by using point-in-time constituents for historical single-stock universes. ETF prototype results do not eliminate selection or benchmark biases.
