@@ -8,6 +8,7 @@ from agents.state import QuantResearchState
 from quant.ai.ollama import generate_local_analysis
 from quant.data.loader import load_market_data
 from quant.strategies.cross_sectional import momentum_scores
+from quant.strategies.mean_reversion import mean_reversion_scores
 from quant.portfolio.engine import equal_weight_top_n, run_portfolio_backtest
 from quant.backtesting.benchmark import compare_to_benchmark
 
@@ -24,10 +25,14 @@ def plan_research(state: QuantResearchState) -> dict:
     config.setdefault("top_n", 3)
     config.setdefault("fee_bps", 5.0)
     config.setdefault("slippage_bps", 5.0)
+    requested_mean_reversion = any(term in query.lower() for term in ("mean reversion", "mean-reversion", "均值回归"))
+    config.setdefault("strategy", "mean_reversion" if requested_mean_reversion else "momentum")
     config.setdefault("data_source", "yfinance")
     config.setdefault("ollama_enabled", False)
     if config["data_source"] not in {"yfinance", "akshare"}:
         raise ValueError("data_source must be yfinance or akshare")
+    if config["strategy"] not in {"momentum", "mean_reversion"}:
+        raise ValueError("strategy must be momentum or mean_reversion")
     if not config["tickers"]:
         raise ValueError("At least one investable ticker is required")
     if config["lookback"] <= config["skip_recent"] or config["skip_recent"] < 0:
@@ -36,8 +41,8 @@ def plan_research(state: QuantResearchState) -> dict:
         raise ValueError("top_n must be positive")
     config["strategy_note"] = (
         "Long-only cross-sectional momentum, equal-weight top-N."
-        if not any(term in query.lower() for term in ("mean reversion", "均值回归"))
-        else "Mean-reversion execution is not enabled in this release; this run remains cross-sectional momentum."
+        if config["strategy"] == "momentum"
+        else "Long-only RSI mean reversion: rank oversold assets (RSI below 30) and equal-weight top-N; weights apply next session."
     )
     return {"config": config, "errors": []}
 
@@ -58,7 +63,10 @@ def fetch_data(state: QuantResearchState) -> dict:
 
 def build_and_backtest(state: QuantResearchState) -> dict:
     c, prices = state["config"], state["prices"]
-    scores = momentum_scores(prices, c["lookback"], c["skip_recent"])
+    if c["strategy"] == "mean_reversion":
+        scores = mean_reversion_scores(prices, period=14, oversold_threshold=30.0)
+    else:
+        scores = momentum_scores(prices, c["lookback"], c["skip_recent"])
     weights = equal_weight_top_n(scores, c["top_n"])
     result = run_portfolio_backtest(prices, weights, c["fee_bps"], c["slippage_bps"])
     return {"scores": scores, "weights": weights, "backtest": result}
