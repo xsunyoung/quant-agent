@@ -22,8 +22,10 @@ def run_portfolio_backtest(
         raise ValueError("Target weights must sum to at most 1 per date")
     asset_returns = prices.pct_change().replace([float("inf"), -float("inf")], 0).fillna(0)
     held_weights = weights.shift(1).fillna(0)
-    turnover = weights.diff().abs().sum(axis=1)
-    turnover.iloc[0] = weights.iloc[0].abs().sum()
+    # Turnover is charged when the lagged target weights become holdings.
+    # No position is held on the first price observation, so first-day turnover is zero.
+    turnover = held_weights.diff().abs().sum(axis=1)
+    turnover.iloc[0] = 0.0
     cost_rate = (fee_bps + slippage_bps) / 10000.0
     gross = (held_weights * asset_returns).sum(axis=1)
     net = gross - turnover * cost_rate
