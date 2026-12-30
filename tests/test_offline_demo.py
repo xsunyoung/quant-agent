@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pandas as pd
 import pytest
 
@@ -30,7 +32,7 @@ def test_offline_agent(query, strategy, monkeypatch):
 def test_dashboard_demo():
     from streamlit.testing.v1 import AppTest
 
-    app = AppTest.from_file("app/dashboard.py", default_timeout=45).run()
+    app = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "app/dashboard.py"), default_timeout=45).run()
     app.selectbox(key="qp_language").select("简体中文").run()
     provider = next(w for w in app.selectbox if w.label == "行情数据源")
     provider.select("demo").run()
