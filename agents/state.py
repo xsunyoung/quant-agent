@@ -11,4 +11,5 @@ class QuantResearchState(TypedDict, total=False):
     backtest: Any
     comparison: dict
     report: str
+    ai_analysis: str
     errors: list[str]
