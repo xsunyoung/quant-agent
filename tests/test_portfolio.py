@@ -13,7 +13,8 @@ def test_portfolio_weights_are_lagged_and_costed():
     result = run_portfolio_backtest(prices, weights, fee_bps=10, slippage_bps=10)
     assert result["portfolio_return"].iloc[0] == 0
     assert result["portfolio_return"].iloc[1] > 0
-    assert result["transaction_cost"].iloc[0] > 0
+    assert result["transaction_cost"].iloc[0] == 0
+    assert result["transaction_cost"].iloc[1] > 0
 
 def test_rejects_overallocated_weights():
     idx = pd.date_range("2024-01-01", periods=2, freq="B")
