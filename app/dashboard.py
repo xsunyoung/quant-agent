@@ -10,6 +10,7 @@ import plotly.express as px
 
 from quant.data.loader import load_market_data
 from quant.strategies.cross_sectional import momentum_scores
+from quant.strategies.mean_reversion import mean_reversion_scores
 from quant.portfolio.engine import equal_weight_top_n, run_portfolio_backtest
 from quant.backtesting.benchmark import compare_to_benchmark
 
@@ -47,6 +48,11 @@ with st.sidebar:
     )
     tickers = list(dict.fromkeys(x.strip().upper() for x in tickers_text.split(",") if x.strip()))
     benchmark = st.text_input(tr("Benchmark", "基准指数"), "SPY").strip().upper()
+    strategy = st.selectbox(
+        tr("Strategy", "策略"),
+        options=["momentum", "mean_reversion"],
+        format_func=lambda value: tr("Cross-sectional momentum", "横截面动量") if value == "momentum" else tr("RSI mean reversion", "RSI 均值回归"),
+    )
     data_source = st.selectbox(
         tr("Market data provider", "行情数据源"),
         options=["yfinance", "akshare"],
@@ -100,6 +106,7 @@ with st.expander(tr("AI Quant Research Agent", "AI 量化研究 Agent"), expande
                         "fee_bps": fee,
                         "slippage_bps": slippage,
                         "data_source": data_source,
+                        "strategy": strategy,
                         "ollama_enabled": ollama_enabled,
                         "ollama_model": ollama_model,
                         "ollama_base_url": ollama_base_url,
@@ -147,7 +154,11 @@ if run:
             if not assets:
                 raise ValueError(tr("Add at least one investable asset other than the benchmark.", "请至少添加一个不同于基准指数的可投资资产。"))
             prices = close[assets].dropna(how="all").ffill()
-            scores = momentum_scores(prices, lookback, skip_recent)
+            scores = (
+                mean_reversion_scores(prices, period=14, oversold_threshold=30.0)
+                if strategy == "mean_reversion"
+                else momentum_scores(prices, lookback, skip_recent)
+            )
             weights = equal_weight_top_n(scores, top_n)
             result = run_portfolio_backtest(prices, weights, fee, slippage)
             bench = close[benchmark].pct_change().reindex(result.index).fillna(0)
