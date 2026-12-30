@@ -5,7 +5,7 @@ from datetime import date
 from langgraph.graph import StateGraph, START, END
 
 from agents.state import QuantResearchState
-from quant.ai.ollama import generate_local_analysis
+from quant.ai.ollama import generate_local_analysis, generate_local_plan
 from quant.data.loader import load_market_data
 from quant.strategies.cross_sectional import momentum_scores
 from quant.strategies.mean_reversion import mean_reversion_scores
@@ -25,10 +25,24 @@ def plan_research(state: QuantResearchState) -> dict:
     config.setdefault("top_n", 3)
     config.setdefault("fee_bps", 5.0)
     config.setdefault("slippage_bps", 5.0)
-    requested_mean_reversion = any(term in query.lower() for term in ("mean reversion", "mean-reversion", "均值回归"))
-    config.setdefault("strategy", "mean_reversion" if requested_mean_reversion else "momentum")
     config.setdefault("data_source", "yfinance")
     config.setdefault("ollama_enabled", False)
+    if "strategy" not in config:
+        if config["ollama_enabled"]:
+            try:
+                plan = generate_local_plan(
+                    query, model=config.get("ollama_model", "qwen2.5:7b"),
+                    base_url=config.get("ollama_base_url", "http://localhost:11434"),
+                )
+                config["strategy"] = plan["strategy"]
+                config["planner_rationale"] = plan["rationale"]
+            except RuntimeError as exc:
+                config["planner_rationale"] = f"Local planner unavailable; deterministic fallback used. {exc}"
+        if "strategy" not in config:
+            requested_mean_reversion = any(
+                term in query.lower() for term in ("mean reversion", "mean-reversion", "均值回归", "rsi")
+            )
+            config["strategy"] = "mean_reversion" if requested_mean_reversion else "momentum"
     if config["data_source"] not in {"yfinance", "akshare"}:
         raise ValueError("data_source must be yfinance or akshare")
     if config["strategy"] not in {"momentum", "mean_reversion"}:
@@ -44,6 +58,8 @@ def plan_research(state: QuantResearchState) -> dict:
         if config["strategy"] == "momentum"
         else "Long-only RSI mean reversion: rank oversold assets (RSI below 30) and equal-weight top-N; weights apply next session."
     )
+    if config.get("planner_rationale"):
+        config["strategy_note"] += " Planner rationale: " + config["planner_rationale"]
     return {"config": config, "errors": []}
 
 
